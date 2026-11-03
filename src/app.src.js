@@ -118,8 +118,8 @@ function rebuildRange(){
   $('#hp-from').innerHTML=MON.map((_,i)=>opt(i)).join('');
   $('#hp-to').innerHTML=MON.map((_,i)=>opt(i)).join('');
   const f=MON[0],l=MON[AV-1];
-  {const lf=$('#lh-fy');if(lf)lf.textContent='ปีงบประมาณ '+S.fy+' ('+f.full+' '+f.year+' – '+l.full+' '+l.year+')';const ll=$('#lh-last');if(ll){let z=null;ALLM.forEach(x=>{if(x.has)z=x;});ll.textContent=z?'ข้อมูลล่าสุดถึง '+z.full+' '+z.year:'';}}
-  $('#hp-sub').textContent='ปีงบประมาณ '+S.fy+' · '+f.full+' '+f.year+' – '+l.full+' '+l.year+(AV<12?' (มีข้อมูลถึงเดือนล่าสุด)':'')+' · ข้อมูลล่าสุดถึง '+(()=>{let z=null;ALLM.forEach(x=>{if(x.has)z=x;});return z?z.full+' '+z.year:'-';})()+' · '+nf(D.length)+' รายการยา · แหล่งข้อมูล: รายงานสรุปการใช้เวชภัณฑ์ยา (ที่บันทึกจ่ายยา) รายเดือน';
+  {const lf=$('#lh-fy');if(lf)lf.textContent='ปีงบประมาณ '+S.fy+' ('+f.full+' '+f.year+(AV>1?' – '+l.full+' '+l.year:'')+')';const ll=$('#lh-last');if(ll){let z=null;ALLM.forEach(x=>{if(x.has)z=x;});ll.textContent=z?'ข้อมูลล่าสุดถึง '+z.full+' '+z.year:'';}}
+  $('#hp-sub').textContent='ปีงบประมาณ '+S.fy+' · '+f.full+' '+f.year+(AV>1?' – '+l.full+' '+l.year:'')+(AV<12?' (มีข้อมูล '+AV+' เดือน)':'')+' · ข้อมูลล่าสุดถึง '+(()=>{let z=null;ALLM.forEach(x=>{if(x.has)z=x;});return z?z.full+' '+z.year:'-';})()+' · '+nf(D.length)+' รายการยา · แหล่งข้อมูล: รายงานสรุปการใช้เวชภัณฑ์ยา (ที่บันทึกจ่ายยา) รายเดือน';
   const yr=FYS.length>1?FYS[0]+'–'+FYS[FYS.length-1]:String(FYS[0]);
   ['#hp-fy-t','#hp-fy-e'].forEach(q=>{const e=$(q);if(e)e.textContent=yr;});
   const hl=ALLM.filter(x=>x.has).pop(),ft=$('#ft-last');if(ft&&hl)ft.textContent='(ข้อมูลล่าสุด: '+hl.full+' '+hl.year+')';
@@ -167,7 +167,7 @@ function hero(rows,tot){
 /* ---------- charts ---------- */
 function spark(arr,w,h,col){
   w=w||84;h=h||24;const mx=d3.max(arr)||1;
-  const x=i=>2+i*(w-4)/(arr.length-1),y=v=>h-2-(v/mx)*(h-4);
+  const x=i=>2+i*(w-4)/Math.max(1,arr.length-1),y=v=>h-2-(v/mx)*(h-4);
   const p=arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('');
   return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path class="hp-line" pathLength="1" d="'+p+'" fill="none" style="stroke:'+(col||C0())+'" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle class="hp-dot" style="--i:11;fill:'+(col||C0())+'" cx="'+x(arr.length-1).toFixed(1)+'" cy="'+y(arr[arr.length-1]).toFixed(1)+'" r="2.4"/></svg>';
 }
@@ -321,7 +321,7 @@ function barChart(host,vals,o){
   if(o.prev){const pp=o.prev.map((v,i)=>[x(i)+x.bandwidth()/2,y(v)]);s+='<path class="hp-prevl" d="'+d3.line()(pp)+'" fill="none" style="stroke:var(--cds-chart-reference)" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>'+pp.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" style="fill:var(--cds-chart-reference)"/>').join('');}
   if(ma){const pts=ma.map((v,i)=>v==null?null:[x(i)+x.bandwidth()/2,y(v)]).filter(Boolean);
     const mad=d3.line().curve(d3.curveMonotoneX)(pts);
-    s+='<path class="hp-line hp-ma" pathLength="1" d="'+mad+'" fill="none" style="stroke:'+(colors()[2]||'var(--color-fg)')+'" stroke-width="3.2" stroke-linecap="round"/>';
+    if(pts.length>1)s+='<path class="hp-line hp-ma" pathLength="1" d="'+mad+'" fill="none" style="stroke:'+(colors()[2]||'var(--color-fg)')+'" stroke-width="3.2" stroke-linecap="round"/>';
     if(fx()&&pts.length>1&&host.id!=='pr-trend'){const lp=pts[pts.length-1];
       s+='<circle class="hp-pulse" cx="'+lp[0].toFixed(1)+'" cy="'+lp[1].toFixed(1)+'" r="5" style="stroke:'+(colors()[2]||'var(--color-fg)')+'"/><circle class="hp-comet" r="5.5" style="fill:'+(colors()[2]||'var(--color-fg)')+'"><animateMotion dur="2.2s" begin="0.3s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".3 .6 .2 1" path="'+mad+'"/></circle>';}}
   if(o.target>0)s+='<line x1="'+lm+'" x2="'+(W-8)+'" y1="'+y(o.target)+'" y2="'+y(o.target)+'" style="stroke:var(--color-bad)" stroke-width="1.8" stroke-dasharray="2 4" stroke-linecap="round"/><text class="hp-ax" x="'+(W-10)+'" y="'+(y(o.target)-5)+'" text-anchor="end" style="fill:var(--color-bad);font-weight:600">เป้า '+nf(o.target)+'</text>';
@@ -743,7 +743,7 @@ function renderLong(rows,m){
   const lastHas=ALLM.reduce((a,x,j)=>x.has?j:a,-1);
   if(FYS.length<2||lastHas<1){card.hidden=true;return;}
   card.hidden=false;
-  const N=ALLM.length,ser=ALLM.map((_,j)=>{let t=0;rows.forEach(x=>{t+=x.A[m][j];});return t;});
+  const N=lastHas+1,ser=ALLM.map((_,j)=>{let t=0;rows.forEach(x=>{t+=x.A[m][j];});return t;});
   const W=Math.max(320,host.clientWidth||700),H=250;
   const mx=d3.max(ser.slice(0,lastHas+1))||1;
   const y=d3.scaleLinear([0,mx*1.18],[H-34,18]).nice(),ticks=y.ticks(5);
@@ -752,9 +752,9 @@ function renderLong(rows,m){
   let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="ภาพต่อเนื่องทุกเดือน">';
   ticks.forEach(t=>{s+='<line x1="'+lm+'" x2="'+(W-8)+'" y1="'+y(t)+'" y2="'+y(t)+'" style="stroke:var(--cds-chart-grid)"/><text class="hp-ax" x="'+(lm-6)+'" y="'+(y(t)+4)+'" text-anchor="end">'+nf(t)+'</text>';});
   FYS.forEach((f,fi)=>{
-    const js=ALLM.map((a,j)=>a.fy===f?j:-1).filter(j=>j>=0),x0=x(js[0])-(x.step()-x.bandwidth())/2,x1=x(js[js.length-1])+x.bandwidth()+(x.step()-x.bandwidth())/2;
+    const js=ALLM.map((a,j)=>a.fy===f&&j<N?j:-1).filter(j=>j>=0),x0=x(js[0])-(x.step()-x.bandwidth())/2,x1=x(js[js.length-1])+x.bandwidth()+(x.step()-x.bandwidth())/2;
     if(fi>0)s+='<line x1="'+x0.toFixed(1)+'" x2="'+x0.toFixed(1)+'" y1="14" y2="'+(H-30)+'" style="stroke:var(--cds-chart-axis)" stroke-dasharray="3 4"/>';
-    s+='<text class="hp-ax" x="'+((x0+x1)/2).toFixed(1)+'" y="12" text-anchor="middle" style="font-weight:700;fill:'+(f===S.fy?'var(--color-fg)':'var(--color-fg-muted)')+'">ปีงบ '+f+(f===S.fy?' (ที่เลือก)':'')+'</text>';
+    const nr=x1-x0<110;s+='<text class="hp-ax" x="'+(nr?x1:(x0+x1)/2).toFixed(1)+'" y="12" text-anchor="'+(nr?'end':'middle')+'" style="font-weight:700;fill:'+(f===S.fy?'var(--color-fg)':'var(--color-fg-muted)')+'">ปีงบ '+f+(f===S.fy?' (ที่เลือก)':'')+'</text>';
   });
   const ma=ser.map((v,j)=>j<2||j>lastHas?null:(ser[j]+ser[j-1]+ser[j-2])/3);
   ALLM.forEach((a,j)=>{
@@ -932,7 +932,7 @@ function renderGroups(){
 }
 
 function renderStack(){
-  const m=S.metric,host=$('#gr-stack');
+  const m=S.metric,host=$('#gr-stack');host.closest('.hp-card').hidden=AV<2;if(AV<2)return;
   const a=series(D.filter(x=>x.chronic),m),b=series(D.filter(x=>!x.chronic),m);
   const n=AV,tt=a.map((v,i)=>v+b[i]).slice(0,n),mx=d3.max(tt)||1;a.length=n;
   const pcy=HASP&&S.cmpm==='yoy',pa0=pcy?series(D.filter(x=>x.chronic),'p'+m):null,pb0=pcy?series(D.filter(x=>!x.chronic),'p'+m):null,pt0=pcy?pa0.map((v,i)=>v+pb0[i]):null;
@@ -949,7 +949,7 @@ function renderStack(){
   const base=d3.range(n).map(i=>'L'+x(n-1-i).toFixed(1)+' '+y(0)).join('');
   s+='<path class="hp-area" d="'+pt+d3.range(n).map(i=>'L'+x(n-1-i).toFixed(1)+' '+y(a[n-1-i]).toFixed(1)).join('')+'Z" style="fill:url(#gs2)"/>';
   s+='<path class="hp-area" d="'+pa+base+'Z" style="fill:url(#gs1)"/>';
-  if(pt0)s+='<path class="hp-prevl" d="'+pt0.map((v,i)=>(i?'L':'M')+x(i%n<n?i:0).toFixed(1)+' '+y(v).toFixed(1)).slice(0,n).join('')+'" fill="none" style="stroke:'+c2+'" stroke-width="2" stroke-dasharray="5 4"/><path class="hp-prevl" d="'+pa0.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).slice(0,n).join('')+'" fill="none" style="stroke:'+c1+'" stroke-width="2" stroke-dasharray="5 4"/>';
+  if(pt0)s+='<path class="hp-prevl" d="'+pt0.slice(0,n).map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')+'" fill="none" style="stroke:'+c2+'" stroke-width="2" stroke-dasharray="5 4"/><path class="hp-prevl" d="'+pa0.slice(0,n).map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join('')+'" fill="none" style="stroke:'+c1+'" stroke-width="2" stroke-dasharray="5 4"/>';
   s+='<path class="hp-line" pathLength="1" d="'+pt+'" fill="none" style="stroke:'+c2+'" stroke-width="2"/><path class="hp-line" pathLength="1" d="'+pa+'" fill="none" style="stroke:'+c1+'" stroke-width="2.4"/>';
   d3.range(n).forEach(i=>{if(W>=460||i%2===0)s+='<text class="hp-ax" x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(MON[i].short)+'</text>';});
   s+='<line class="hp-guide" x1="0" x2="0" y1="6" y2="'+(H-22)+'"/>';
@@ -1076,7 +1076,7 @@ function closeExec(){if(EXO)EXO.hidden=true;document.body.classList.remove('exm'
 function plain(sel,html){const e=$(sel);if(e)e.innerHTML=html?'<b class="k">สรุปง่ายๆ:</b> '+html:'';}
 function chgW(d){return d>.03?'เพิ่มขึ้น '+pct(d,0):d<-.03?'ลดลง '+pct(-d,0):'ใกล้เคียงเดิม';}
 /* ---------- forecast ---------- */
-const ser24=(rows,k)=>{const o=Array(24).fill(0);rows.forEach(x=>{const a=x.A[k];for(let i=0;i<24&&i<a.length;i++)o[i]+=a[i];});return o;};
+const ser24=(rows,k)=>{const o=Array(ALLM.length).fill(0);rows.forEach(x=>{const a=x.A[k];for(let i=0;i<o.length&&i<a.length;i++)o[i]+=a[i];});return o;};
 function fcCalc(full,last,h,k){
   k=Math.min(k,last+1-12);if(k<3)return null;
   let cu=0,pr=0;for(let i=last-k+1;i<=last;i++){cu+=full[i];pr+=full[i-12];}
@@ -1307,13 +1307,13 @@ function alertCard(kind,badge,cls,x,text){
 function onlyCard(rows){
   if(!HASP)return '';
   const nw=[],gone=[];
-  rows.forEach(x=>{const c=sum(x.v.slice(0,AV)),p=sum(x.pv);if(c>0&&p<=0)nw.push({x:x,v:c,q:sum(x.q.slice(0,AV))});else if(p>0&&c<=0)gone.push({x:x,v:p,q:sum(x.pq)});});
+  rows.forEach(x=>{const c=sum(x.v.slice(0,AV)),p=sum(x.pv.slice(0,AV));if(c>0&&p<=0)nw.push({x:x,v:c,q:sum(x.q.slice(0,AV))});else if(p>0&&c<=0)gone.push({x:x,v:p,q:sum(x.pq.slice(0,AV))});});
   nw.sort((a,b)=>b.v-a.v);gone.sort((a,b)=>b.v-a.v);
   const tn=sum(nw.map(o=>o.v)),tg=sum(gone.map(o=>o.v));
   const li=(L,tag)=>L.length?'<ol class="pvm-o">'+L.slice(0,12).map(o=>'<li data-act="detail" data-id="'+o.x.id+'"><span class="n">'+esc(trunc(o.x.label,34))+'</span><b>'+nf(o.v)+'</b><span class="hp-mut">'+esc(gshort(o.x))+' · '+nf(o.q)+' '+esc(o.x.unit||'')+'</span></li>').join('')+(L.length>12?'<li class="hp-mut">และอีก '+(L.length-12)+' รายการ</li>':'')+'</ol>':'<div class="hp-empty">ไม่มีรายการ</div>';
   const cg={};nw.forEach(o=>{const k=gshort(o.x);(cg[k]=cg[k]||{n:0,g:0,nn:0,gn:0}).n+=o.v;cg[k].nn++;});gone.forEach(o=>{const k=gshort(o.x);(cg[k]=cg[k]||{n:0,g:0,nn:0,gn:0}).g+=o.v;cg[k].gn++;});
   const sub=Object.keys(cg).filter(k=>cg[k].n>0&&cg[k].g>0).sort((a,b)=>Math.min(cg[b].n,cg[b].g)-Math.min(cg[a].n,cg[a].g)).slice(0,6);
-  return '<div class="hp-card"><h2>ยาที่มีเฉพาะบางปีงบ <span class="hp-mut">(ใหม่ '+nw.length+' · หายไป '+gone.length+')</span></h2><p class="hp-note">เทียบปีงบ '+S.fy+' (ถึง '+esc(MON[AV-1].short)+') กับปีงบ '+(S.fy-1)+' ทั้งปี · ยาใหม่รวม <b>'+baht(tn)+' บาท</b> ยาที่หายไปรวม <b>'+baht(tg)+' บาท</b> · ถ้าเป็นยาตัวเดียวกันที่เปลี่ยนความแรง ยี่ห้อ หรือวิธีใช้ การเทียบรายตัวจะดูเหมือนหยุดแล้วพุ่ง ควรตรวจก่อนสรุป (ยาที่รวมให้แล้วคือ simvastatin 20 มก. กับ 40 มก.)</p>'
+  return '<div class="hp-card"><h2>ยาที่มีเฉพาะบางปีงบ <span class="hp-mut">(ใหม่ '+nw.length+' · หายไป '+gone.length+')</span></h2><p class="hp-note">เทียบปีงบ '+S.fy+' (ถึง '+esc(MON[AV-1].short)+') กับปีงบ '+(S.fy-1)+' ช่วงเดียวกัน · ยาใหม่รวม <b>'+baht(tn)+' บาท</b> ยาที่หายไปรวม <b>'+baht(tg)+' บาท</b> · ถ้าเป็นยาตัวเดียวกันที่เปลี่ยนความแรง ยี่ห้อ หรือวิธีใช้ การเทียบรายตัวจะดูเหมือนหยุดแล้วพุ่ง ควรตรวจก่อนสรุป (ยาที่รวมให้แล้วคือ simvastatin 20 มก. กับ 40 มก.)</p>'
     +'<div class="pvm-cols"><div><h3>ยาใหม่ในปีนี้ (ไม่มีใช้ปีก่อน)</h3>'+li(nw)+'</div><div><h3>ยาที่ปีนี้ไม่พบการใช้</h3>'+li(gone)+'</div><div><h3>กลุ่มที่มีทั้งเข้าและออก (อาจทดแทนกัน)</h3>'+(sub.length?'<ol class="pvm-o">'+sub.map(k=>'<li><span class="n">'+esc(k)+'</span><b>'+(cg[k].n>=cg[k].g?'+':'−')+nf(Math.abs(cg[k].n-cg[k].g))+'</b><span class="hp-mut">เข้า '+cg[k].nn+' รายการ '+nf(cg[k].n)+' · ออก '+cg[k].gn+' รายการ '+nf(cg[k].g)+'</span></li>').join('')+'</ol>':'<div class="hp-empty">ไม่มี</div>')+'</div></div></div>';
 }
 
@@ -1322,7 +1322,7 @@ function renderAlerts(){
   const total=sum(series(rows,'v'));
   $('#al-h').textContent='ความผิดปกติและข้อสังเกต · '+view().n;
   headline($('#al-head'),(A.spike.length+A.rise.length)?'bad':'ok','ควรทบทวน: <b>'+A.spike.length+'</b> รายการพุ่งผิดปกติ · <b>'+A.rise.length+'</b> รายการแนวโน้มเพิ่ม · <b>'+(A.fall.length+A.stop.length)+'</b> รายการลด/หยุดจ่าย · <b>'+A.off.length+'</b> รายการนอกบัญชีแต่ยังจ่าย');
-  $('#al-n').textContent='ดูจากมูลค่ารายเดือนของยาแต่ละตัวตลอดทั้งปีงบประมาณ ไม่ขึ้นกับช่วงเวลาที่เลือก เพื่อให้เห็นรูปแบบของทั้งปี เกณฑ์ที่ใช้: พุ่งสูง = เดือนที่มูลค่าตั้งแต่ 2 เท่าของค่ามัธยฐานเดือนอื่น และส่วนเกินอย่างน้อย 8,000 บาท · เพิ่ม/ลด = 3 เดือนท้ายเทียบ 3 เดือนแรก เปลี่ยนตั้งแต่ 50% / 40% และต่างกันอย่างน้อย 10,000 บาท ผลที่ได้เป็นแค่สัญญาณให้ไปตรวจสอบต่อ ยังไม่ใช่ข้อสรุป';
+  $('#al-n').textContent='ดูจากมูลค่ารายเดือนของยาแต่ละตัวตลอดทั้งปีงบประมาณ ไม่ขึ้นกับช่วงเวลาที่เลือก เพื่อให้เห็นรูปแบบของทั้งปี เกณฑ์ที่ใช้: พุ่งสูง = เดือนที่มูลค่าตั้งแต่ 2 เท่าของค่ามัธยฐานเดือนอื่น และส่วนเกินอย่างน้อย 8,000 บาท · เพิ่ม/ลด = 3 เดือนท้ายเทียบ 3 เดือนแรก เปลี่ยนตั้งแต่ 50% / 40% และต่างกันอย่างน้อย 10,000 บาท '+(AV<6?'(ปีงบนี้มีข้อมูล '+AV+' เดือน จึงยังไม่ตรวจการพุ่งและแนวโน้ม) ':'')+'ผลที่ได้เป็นแค่สัญญาณให้ไปตรวจสอบต่อ ยังไม่ใช่ข้อสรุป';
   const sv=A.spike.reduce((t,a)=>t+a.ex,0),rs=A.rise.reduce((t,a)=>t+(a.b-a.a),0),fl=A.fall.reduce((t,a)=>t+(a.a-a.b),0)+A.stop.reduce((t,a)=>t+a.a,0);
   const offUse=A.off.reduce((t,x)=>t+sum(x.v),0);
   const sm=[];
@@ -1330,7 +1330,7 @@ function renderAlerts(){
   sm.push(['bad','ใช้เพิ่มขึ้นต่อเนื่อง',A.rise.length+' รายการ เพิ่มขึ้นรวมราว '+baht(rs)+' บาทเมื่อเทียบ 3 เดือนท้ายกับ 3 เดือนแรก']);
   sm.push(['ok','ลดลงหรือหยุดจ่าย',(A.fall.length+A.stop.length)+' รายการ ลดลงรวมราว '+baht(fl)+' บาทใน 3 เดือน ควรเช็กด้วยว่าลดจริงหรือยาขาดสต็อก']);
   sm.push(['warn','ชื่อระบุว่าไม่มีในบัญชียา',A.off.length+' รายการยังมีการจ่ายอยู่ รวม '+baht(offUse)+' บาท'+(total?' (ราว '+pct(offUse/total,1)+' ของมูลค่ากลุ่มนี้)':'')]);
-  sm.push(['info','ไม่มีการจ่ายเลยทั้งปี',A.idle.length+' จาก '+rows.length+' รายการ น่าจะใช้ประกอบการทบทวนบัญชียาและเคลียร์รายการค้างในระบบได้']);
+  sm.push(['info',AV<12?'ไม่มีการจ่ายเลยในเดือนที่มีข้อมูล':'ไม่มีการจ่ายเลยทั้งปี',A.idle.length+' จาก '+rows.length+' รายการ น่าจะใช้ประกอบการทบทวนบัญชียาและเคลียร์รายการค้างในระบบได้']);
   $('#al-sum').innerHTML=sm.map(a=>'<div class="hp-in '+(a[0]==='info'?'':a[0])+'"><i></i><div><b>'+a[1]+'</b> · '+a[2]+'</div></div>').join('');
   const sec=(t,n,items)=>'<div class="hp-card"><h2>'+t+' <span class="hp-mut">('+items.length+')</span></h2><p class="hp-note">'+n+'</p>'+(items.length?'<div class="hp-grid w2">'+items.join('')+'</div>':'<div class="hp-empty">ไม่พบรายการตามเกณฑ์ในกลุ่มนี้</div>')+'</div>';
   const lim=a=>a.slice(0,12);
@@ -1342,7 +1342,7 @@ function renderAlerts(){
   h+=sec('ใช้ลดลงหรือหยุดจ่าย','ลดลงได้ทั้งจากมาตรการที่ทำไว้หรือการเปลี่ยนไปใช้ยาตัวอื่น แต่ก็อาจเป็นเพราะยาขาดสต็อกหรือเปลี่ยนบัญชียา ควรเช็กก่อนสรุป',lim(A.stop.concat(A.fall).sort((p,q)=>q.ex-p.ex)).map(a=>alertCard('fall',a.b===0?'หยุดจ่าย':'ลดลง','b-ok',a.x,'3 เดือนแรกใช้ '+nf(a.a)+' บาท 3 เดือนท้ายเหลือ <b>'+nf(a.b)+' บาท</b> '+(a.b===0?'(ไม่มีการจ่ายเลยใน 3 เดือนท้าย)':'(ลดลง <b>'+pct(1-a.b/a.a,0)+'</b>)')+' ต่างกัน −'+nf(a.a-a.b)+' บาท')));
   h+=onlyCard(rows);
   h+=sec('ชื่อรายการระบุว่าไม่มีในบัญชียา/รพ. แต่ยังมีการจ่าย','เรียงตามมูลค่า อาจเป็นยานอกบัญชีที่จัดหาเฉพาะราย ยาที่คัดออกแล้วแต่ชื่อในระบบยังไม่เปลี่ยน หรือยาที่ต้องส่งต่อ น่าตรวจดู เพราะเป็นจุดที่คุมค่าใช้จ่ายได้',lim(A.off).map(x=>alertCard('off','นอกบัญชี?','b-warn',x,'ทั้งปีรวม <b>'+nf(sum(x.v))+' บาท</b> ปริมาณ '+nf(sum(x.q))+' '+esc(x.unit)+' จ่ายใน '+x.v.filter(t=>t>0).length+' เดือน (ชื่อในระบบ: '+esc(x.raw)+')')));
-  const idleTxt=A.idle.length?'<div class="hp-card"><h2>ไม่มีการเคลื่อนไหวทั้งปี <span class="hp-mut">('+A.idle.length+')</span></h2><p class="hp-note">รายการที่มีในรายงานแต่ไม่มีการจ่ายเลย 12 เดือน ใช้ประกอบการทบทวนบัญชียาและลดรายการค้างระบบ</p><div class="hp-inl" style="gap:6px">'+A.idle.slice(0,60).map(x=>'<span class="hp-badge b-mut" title="'+esc(x.raw)+'">'+esc(x.name)+'</span>').join('')+(A.idle.length>60?'<span class="hp-note">และอีก '+(A.idle.length-60)+' รายการ</span>':'')+'</div></div>':'';
+  const idleTxt=A.idle.length?'<div class="hp-card"><h2>ไม่มีการเคลื่อนไหวทั้งปี <span class="hp-mut">('+A.idle.length+')</span></h2><p class="hp-note">รายการที่มีในรายงานแต่ไม่มีการจ่ายเลยในเดือนที่มีข้อมูล ใช้ประกอบการทบทวนบัญชียาและลดรายการค้างระบบ</p><div class="hp-inl" style="gap:6px">'+A.idle.slice(0,60).map(x=>'<span class="hp-badge b-mut" title="'+esc(x.raw)+'">'+esc(x.name)+'</span>').join('')+(A.idle.length>60?'<span class="hp-note">และอีก '+(A.idle.length-60)+' รายการ</span>':'')+'</div></div>':'';
   const dq=[];
   rows.forEach(x=>{const Q=x.A?x.A.q:x.q,V=x.A?x.A.v:x.v;let pv=null,pi=-1;
     for(let i=0;i<Q.length;i++){if(Q[i]>0&&V[i]>0){const p=V[i]/Q[i];if(pv!=null&&(p/pv>2.5||pv/p>2.5))dq.push({x:x,i:i,a:pv,b:p,pi:pi,val:V[i]});pv=p;pi=i;}}});
