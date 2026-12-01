@@ -6,6 +6,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const nf=d3.format(',.0f'), nf1=d3.format(',.1f');
 const sum=a=>{let t=0;for(let i=0;i<a.length;i++)t+=a[i];return t;};
 const MN={v:'มูลค่า',c:'ต้นทุน',q:'ปริมาณ',n:'จำนวนครั้งที่จ่าย'};
+let PRFS=false;
 const S={mode:'dis',from:1,to:12,view:'ALL',metric:'v',tab:'overview',q:'',active:true,sort:{k:'tot',d:-1},limit:80,cmp:[],cm:'v',detail:null,dm:'v',fy:null,cmpm:null,fopen:false,ct:'bar',tmz:null};
 let anim='tab',animNow=null,animT=null;
 let HC=null,ALLM=[],FYS=[],AV=12,HASP=false,SIG='',D=[],CATS=[],SYMS=[],MON=[],catBy={},symBy={},VIEWS=[],viewBy={},VL={dis:[],sym:[]},VB={dis:{},sym:{}},byId={},ready=false;
@@ -418,6 +419,7 @@ function makeCI(rows,m,di){
   if(!di)return null;
   return {mode:'trend',k:di.k,a:di.a,b:di.b,d:di.d,labA:di.k+' เดือนแรก',labB:di.k+' เดือนท้าย',pair:x=>{const rr=rg(x[m]);return {a:sum(rr.slice(0,di.k)),b:sum(rr.slice(-di.k))};}};
 }
+const HT=40;
 function ring(p){const c=2*Math.PI*24;return '<svg class="hp-ring" width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="24" fill="none" stroke-width="7" style="stroke:color-mix(in srgb,var(--color-fg) 10%,transparent)"/><circle class="fg" cx="29" cy="29" r="24" fill="none" stroke-width="7" stroke-linecap="round" transform="rotate(-90 29 29)" style="stroke:var(--hp-a);stroke-dasharray:'+c.toFixed(1)+'" data-o="'+(c*(1-p)).toFixed(1)+'" data-c="'+c.toFixed(1)+'"/></svg>';}
 function rev_ring(){$$('.hp-ring .fg').forEach(e=>{if(!fx()){e.style.strokeDashoffset=e.dataset.o;return;}e.style.transition='none';e.style.strokeDashoffset=e.dataset.c;requestAnimationFrame(()=>requestAnimationFrame(()=>{e.style.transition='stroke-dashoffset 1.5s cubic-bezier(.2,.8,.2,1)';e.style.strokeDashoffset=e.dataset.o;}));});}
 function kpi(l,n,s,sp){return '<div class="hp-kpi">'+(sp?'<span class="sp">'+sp+'</span>':'')+'<span class="l">'+l+'</span><span class="n">'+n+'</span><span class="s">'+s+'</span></div>';}
@@ -925,7 +927,7 @@ function renderGroups(){
   let h='<table><thead><tr><th>กลุ่มยา</th>'+MON.map(x=>'<th data-c="'+MON.indexOf(x)+'">'+esc(x.short)+'</th>').join('')+'<th>รวม</th><th>แนวโน้ม</th>'+(HASP?'<th>เทียบปีงบ '+(S.fy-1)+'</th>':'')+'</tr></thead><tbody>';
   hx.forEach(a=>{
     const mx=d3.max(a.s)||1;
-    h+='<tr><td title="'+esc(a.c.name)+'">'+esc(a.c.short)+'</td>'+a.s.map((v,i)=>{const p=Math.round(v/mx*85);const inr=i+1>=S.from&&i+1<=S.to;return '<td data-c="'+i+'" data-tip="'+esc(a.c.name+' · '+MON[i].label+'\n'+nf(v)+' บาท')+'" style="--i:'+i+';background:color-mix(in srgb,'+gcol(a.c.code)+' '+p+'%,transparent);'+(inr?'':'opacity:.4')+'">'+(v>0?Math.round(v/1000):'·')+'</td>';}).join('')+'<td class="t">'+nf(a.t)+'</td><td>'+(a.di?deltaTag(a.di.d,true):'—')+'</td>'+(HASP?'<td>'+(a.yy!=null?deltaTag(a.yy,true):'—')+'</td>':'')+'</tr>';
+    h+='<tr><td title="'+esc(a.c.name)+'">'+esc(a.c.short)+'</td>'+a.s.map((v,i)=>{const p=Math.round(v/mx*85);const inr=i+1>=S.from&&i+1<=S.to;return '<td data-c="'+i+'" data-tip="'+esc(a.c.name+' · '+MON[i].label+'\n'+nf(v)+' บาท')+'" style="--i:'+i+';background:color-mix(in srgb,'+gcol(a.c.code)+' '+p+'%,transparent);'+(p>=HT?'color:#04100f;':'')+(inr?'':'opacity:.4')+'">'+(v>0?Math.round(v/1000):'·')+'</td>';}).join('')+'<td class="t">'+nf(a.t)+'</td><td>'+(a.di?deltaTag(a.di.d,true):'—')+'</td>'+(HASP?'<td>'+(a.yy!=null?deltaTag(a.yy,true):'—')+'</td>':'')+'</tr>';
   });
   h+='</tbody></table>';$('#gr-heat').innerHTML=h;
   renderMargin();
@@ -1426,7 +1428,9 @@ document.addEventListener('input',e=>{
   else if(e.target.id==='hp-tg'){const v=Math.max(0,Math.round(+String(e.target.value).replace(/[^0-9.]/g,''))||0);S.target=v;saveT(v);renderOverview();}
   else if(e.target.id==='hp-q'){S.q=e.target.value;S.limit=80;renderDrugs();}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#hp-gres').hidden=true;$('#hp-cres').hidden=true;}});
+function exitPres(){if(!S.pres)return;S.pres=false;try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(err){}anim='data';go();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#hp-gres').hidden=true;$('#hp-cres').hidden=true;if(S.pres&&!(EXO&&!EXO.hidden)&&TR.i<0)exitPres();}});
+document.addEventListener('fullscreenchange',()=>{if(S.pres&&!document.fullscreenElement&&PRFS)exitPres();PRFS=!!document.fullscreenElement;});
 
 /* ---------- tooltip ---------- */
 window.addEventListener('scroll',()=>{if(window.matchMedia&&matchMedia('(pointer:coarse)').matches){const t=$('#hp-tip');if(t&&!t.hidden)t.hidden=true;hoverCol(null);}},{passive:true});
@@ -1468,6 +1472,8 @@ function reveal(){
 }
 let RTK=0,TA=false;
 const defer=fn=>{const k=RTK;setTimeout(()=>{if(k===RTK)fn();},0);};
+function kbScroll(){$$('.hp-tw,.hp-heat').forEach(n=>{if(!n.hasAttribute('tabindex')){n.setAttribute('tabindex','0');n.setAttribute('role','region');n.setAttribute('aria-label','ตาราง (เลื่อนดูด้วยลูกศรบนแป้นพิมพ์ได้)');}});}
+let kbT=null;try{new MutationObserver(()=>{clearTimeout(kbT);kbT=setTimeout(kbScroll,120);}).observe(document.body,{childList:true,subtree:true});}catch(err){}
 function render(){
   if(!prep())return;RTK++;
   const rt=$('#hp');
@@ -1488,7 +1494,7 @@ function render(){
   else if(S.tab==='compare')renderCompare();
   else if(S.tab==='alerts')renderAlerts();
   countUps();
-  tabInd();reveal();pills();
+  tabInd();reveal();pills();kbScroll();
   if(!TA){TA=true;let seen=false;try{seen=localStorage.getItem('hp_tour')==='1';}catch(e){}if(!seen)setTimeout(()=>{if(TR.i<0&&S.tab==='overview'&&!S.pres)tourShow(0);},4200);}
 }
 let rzT=null,LW=window.innerWidth;
