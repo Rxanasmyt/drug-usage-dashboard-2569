@@ -7,9 +7,9 @@ const nf=d3.format(',.0f'), nf1=d3.format(',.1f');
 const sum=a=>{let t=0;for(let i=0;i<a.length;i++)t+=a[i];return t;};
 const MN={v:'มูลค่า',c:'ต้นทุน',q:'ปริมาณ',n:'จำนวนครั้งที่จ่าย'};
 let PRFS=false;
-const S={mode:'dis',from:1,to:12,view:'ALL',metric:'v',tab:'overview',q:'',active:true,sort:{k:'tot',d:-1},limit:80,cmp:[],cm:'v',detail:null,dm:'v',fy:null,cmpm:null,fopen:false,ct:'bar',tmz:null};
+const S={mode:'dis',from:1,to:12,view:'ALL',metric:'v',tab:'overview',q:'',active:true,sort:{k:'tot',d:-1},limit:80,cmp:[],cm:'v',detail:null,dm:'v',fy:null,cmpm:null,cpy:false,dx:false,fopen:false,ct:'bar',tmz:null};
 let anim='tab',animNow=null,animT=null;
-let HC=null,ALLM=[],FYS=[],AV=12,HASP=false,SIG='',D=[],CATS=[],SYMS=[],MON=[],catBy={},symBy={},VIEWS=[],viewBy={},VL={dis:[],sym:[]},VB={dis:{},sym:{}},byId={},ready=false;
+let PMON=[],HC=null,ALLM=[],FYS=[],AV=12,HASP=false,SIG='',D=[],CATS=[],SYMS=[],MON=[],catBy={},symBy={},VIEWS=[],viewBy={},VL={dis:[],sym:[]},VB={dis:{},sym:{}},byId={},ready=false;
 const GR=()=>S.mode==='sym'?SYMS:CATS;
 const gk=x=>S.mode==='sym'?x.sym:x.cat;
 const gdef=x=>(S.mode==='sym'?symBy:catBy)[gk(x)];
@@ -30,6 +30,11 @@ const rg=a=>a.slice(S.from-1,S.to);
 const rgp=a=>a?a.slice(S.from-1,S.to):[];
 const pser=(rows,k)=>HASP?series(rows,'p'+k):null;
 const mlab=i=>MON[i]?MON[i].label:String(i+1);
+const plab=i=>PMON[i]?PMON[i].label:'';
+const pR=()=>S.from===S.to?plab(S.from-1):plab(S.from-1)+' – '+plab(S.to-1);
+const rr=(a,b)=>a===b?mlab(a):mlab(a)+'–'+mlab(b);
+const trendR=di=>rr(S.to-di.k,S.to-1)+' เทียบต้น '+rr(S.from-1,S.from-2+di.k);
+const trendS=di=>'ท้าย '+trendR(di);
 const rangeLabel=()=>S.from===S.to?mlab(S.from-1):mlab(S.from-1)+' – '+mlab(S.to-1);
 const colors=()=>['var(--hp-teal)','var(--hp-aqua)','var(--hp-salmon)','var(--hp-amber)','var(--hp-indigo)','var(--hp-violet)'];
 const qual=()=>['var(--hp-teal)','var(--hp-salmon)','var(--hp-indigo)','var(--hp-amber)','var(--hp-violet)','var(--hp-sky)'];
@@ -77,7 +82,7 @@ function applyFY(reset){
   MON=fm;AV=0;while(AV<12&&fm[AV]&&fm[AV].has)AV++;if(AV<1)AV=12;
   const off=ALLM.indexOf(fm[0]);
   const pf=ALLM.filter(x=>x.fy===S.fy-1).sort((a,b)=>a.fm-b.fm);
-  HASP=pf.length===12&&pf.some(x=>x.has);const po=HASP?ALLM.indexOf(pf[0]):0;
+  PMON=pf;HASP=pf.length===12&&pf.some(x=>x.has);const po=HASP?ALLM.indexOf(pf[0]):0;
   D.forEach(o=>{['v','c','q','n'].forEach(k=>{o[k]=o.A[k].slice(off,off+12);o['p'+k]=HASP?o.A[k].slice(po,po+12):null;});});
   if(reset||S.to>AV||S.from>AV){S.from=1;S.to=AV;}
   S.cmpm=HASP?(S.cmpm||'yoy'):'trend';
@@ -139,7 +144,7 @@ function syncControls(){
     const p=$('#sc-play');if(p)p.textContent=SC.t?'⏸ หยุด':'▶ เล่น';}}
   {const fb=$('#hp-fxb');if(fb){fb.setAttribute('aria-pressed',String(FXON));fb.textContent='เอฟเฟกต์ภาพ: '+(FXON?'เปิด':'ปิด');}}
   {const f=$('#hp-filters');if(f)f.classList.toggle('open',!!S.fopen);const tg=$('#hp-ftog');
-   if(tg){tg.setAttribute('aria-expanded',String(!!S.fopen));const t=$('#hp-ftxt');if(t)t.textContent='ปีงบ '+S.fy+' · '+rangeLabel()+' · '+view().n;}}
+   if(tg){tg.setAttribute('aria-expanded',String(!!S.fopen));const t=$('#hp-ftxt');if(t)t.textContent='กำลังดู: ปีงบ '+S.fy+' · '+rangeLabel()+' · '+view().n;const u=$('#hp-fcmp');if(u){const dv=D.length?deltaInfo(series(scope(),S.metric)):null;u.textContent='เทียบกับ: '+(HASP&&S.cmpm==='yoy'?'ปีงบ '+(S.fy-1)+' ช่วงเดียวกัน ('+pR()+')':dv?'ต้นช่วงของช่วงนี้ ('+trendS(dv)+')':HASP?'—':'ยังไม่มีปีงบก่อนให้เทียบ');}}}
   $('#hp-from').value=S.from;$('#hp-to').value=S.to;
   $$('#hp-fy button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.y===S.fy)));
   $$('#hp-cmpm button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===S.cmpm)));
@@ -163,7 +168,7 @@ function syncControls(){
 function hero(rows,tot){
   const sv=series(rows,S.metric),di=deltaInfo(sv),ci=makeCI(rows,S.metric,di);
   const w=Math.min(360,Math.max(200,($('#hp-hero-n').clientWidth||320)));
-  $('#hp-hero-n').innerHTML='<span class="l">'+esc(view().n)+' · '+esc(rangeLabel())+' · '+MN[S.metric]+'รวม</span><span class="n">'+cnt('hero',tot,'b')+'<small>บาท</small></span><span class="s">'+(ci?(ci.mode==='yoy'?'เทียบปีงบ '+(S.fy-1)+' '+deltaTag(ci.d,true)+' (ช่วงเดียวกัน)':'แนวโน้ม '+deltaTag(ci.d,true)+' ('+di.k+' เดือนท้าย เทียบ '+di.k+' เดือนแรก)'):'')+'</span>'+spark(sv.slice(0,AV),w,54);
+  $('#hp-hero-n').innerHTML='<span class="l">'+esc(view().n)+' · '+esc(rangeLabel())+' · '+MN[S.metric]+'รวม</span><span class="n">'+cnt('hero',tot,'b')+'<small>บาท</small></span><span class="s">'+(ci?(ci.mode==='yoy'?'เทียบช่วงเดียวกันของปีงบ '+(S.fy-1)+' ('+pR()+') '+deltaTag(ci.d,true):'ท้ายช่วงเทียบต้นช่วง '+deltaTag(ci.d,true)+' ('+trendS(di)+')'):'')+'</span>'+spark(sv.slice(0,AV),w,54);
 }
 /* ---------- charts ---------- */
 function spark(arr,w,h,col){
@@ -311,14 +316,14 @@ function barChart(host,vals,o){
     cp.forEach((p,i)=>{s+='<circle class="hp-dot" style="--i:'+i+';fill:'+c0+';opacity:'+(inr(i)?1:.3)+'" cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(i===pk?5:3.4)+'"/>';});
   }
   PB[host.id]=bhs;
-  if(avg>0)s+='<line x1="'+lm+'" x2="'+(W-8)+'" y1="'+y(avg)+'" y2="'+y(avg)+'" style="stroke:var(--cds-chart-reference)" stroke-width="1.5" stroke-dasharray="5 4"/>';
+  if(avg>0&&!o.simple)s+='<line x1="'+lm+'" x2="'+(W-8)+'" y1="'+y(avg)+'" y2="'+y(avg)+'" style="stroke:var(--cds-chart-reference)" stroke-width="1.5" stroke-dasharray="5 4"/>';
   if(o.prev){
     const n=Math.min(AV,vals.length),cx=i=>x(i)+x.bandwidth()/2;let g='',poly=(pts,c)=>'<polygon points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" style="fill:'+c+'"/>';
     for(let i=0;i<n-1;i++){const e0=vals[i]-o.prev[i],e1=vals[i+1]-o.prev[i+1],x0=cx(i),x1=cx(i+1);
       const a0=[x0,y(vals[i])],a1=[x1,y(vals[i+1])],b0=[x0,y(o.prev[i])],b1=[x1,y(o.prev[i+1])],cu=e=>e>0?cb:'var(--color-ok)';
       if(e0*e1>=0){const e=e0!==0?e0:e1;if(e!==0)g+=poly([a0,a1,b1,b0],cu(e));}
       else{const t=e0/(e0-e1),xc=x0+t*(x1-x0),yc=a0[1]+t*(a1[1]-a0[1]),c=[xc,yc];g+=poly([a0,c,b0],cu(e0))+poly([c,a1,b1],cu(e1));}}
-    if(g)s+='<clipPath id="'+gid+'w"><rect class="hp-wipe" x="'+lm+'" y="0" width="'+(W-lm)+'" height="'+H+'"/></clipPath><g class="hp-gaps" clip-path="url(#'+gid+'w)" style="opacity:.28">'+g+'</g>';}
+    if(g&&!o.simple)s+='<clipPath id="'+gid+'w"><rect class="hp-wipe" x="'+lm+'" y="0" width="'+(W-lm)+'" height="'+H+'"/></clipPath><g class="hp-gaps" clip-path="url(#'+gid+'w)" style="opacity:.28">'+g+'</g>';}
   if(o.prev){const pp=o.prev.map((v,i)=>[x(i)+x.bandwidth()/2,y(v)]);s+='<path class="hp-prevl" d="'+d3.line()(pp)+'" fill="none" style="stroke:var(--cds-chart-reference)" stroke-width="2.2" stroke-dasharray="6 4" stroke-linecap="round"/>'+pp.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" style="fill:var(--cds-chart-reference)"/>').join('');}
   if(ma){const pts=ma.map((v,i)=>v==null?null:[x(i)+x.bandwidth()/2,y(v)]).filter(Boolean);
     const mad=d3.line().curve(d3.curveMonotoneX)(pts);
@@ -449,9 +454,9 @@ function renderOverview(){
     k2=kpi('เทียบเป้ารายเดือน',pct(a3/S.target,0)+'<div class="hp-prog"><i class="'+(a3>S.target?'bad':'ok')+'" style="width:'+Math.min(100,a3/S.target*100).toFixed(0)+'%"></i></div>','เฉลี่ย 3 เดือนท้าย '+baht(a3)+' เทียบเป้า '+baht(S.target)+' · เกินเป้า '+over+' จาก '+len+' เดือน'+(S.from===1&&rem>0?' · ถ้าคงระดับนี้ สิ้นปีงบฯ รวมประมาณ '+baht(proj)+' บาท ('+pct(pj,0)+' ของเป้าทั้งปี)':''));
   }else k2=kpi('เฉลี่ยต่อเดือน',cnt('avg',avg,'b')+' <small>บาท</small>','จาก '+len+' เดือน · กรอกเป้ารายเดือนเหนือกราฟเพื่อดูความคืบหน้า');
   $('#ov-kpis').innerHTML=
-    kpi('รวม'+MN[m]+' ('+esc(rangeLabel())+')',cnt('tot',tot,'b')+' <small>บาท</small>',(ci&&ci.mode==='yoy'?'เทียบปีงบ '+(S.fy-1)+' '+deltaTag(ci.d,true)+' · ':(pd!=null?'เทียบช่วงก่อนหน้า '+deltaTag(pd,true)+' · ':''))+(m==='v'?'ต้นทุน '+baht(ctot)+' บาท ('+(vtot?pct(ctot/vtot,0):'—')+')':'มูลค่า '+baht(vtot)+' บาท'),len>=2?spark(r,92,34):'')+
+    kpi('รวม'+MN[m]+' ('+esc(rangeLabel())+')',cnt('tot',tot,'b')+' <small>บาท</small>',(ci&&ci.mode==='yoy'?'เทียบปีงบ '+(S.fy-1)+' ('+pR()+') '+deltaTag(ci.d,true)+' · ':(pd!=null?'เทียบช่วงก่อนหน้า '+deltaTag(pd,true)+' · ':''))+(m==='v'?'ต้นทุน '+baht(ctot)+' บาท ('+(vtot?pct(ctot/vtot,0):'—')+')':'มูลค่า '+baht(vtot)+' บาท'),len>=2?spark(r,92,34):'')+
     k2+
-    kpi('ปลายช่วงเทียบต้นช่วง','<span class="big">'+(di?deltaTag(di.d,true):'—')+'</span>',di?(!isFinite(di.d)?'เริ่มมีการใช้ในช่วงท้าย':(di.d>.03?'ปลายช่วงใช้มากกว่าต้นช่วง':di.d<-.03?'ปลายช่วงใช้น้อยกว่าต้นช่วง':'ปลายช่วงใกล้เคียงต้นช่วง'))+' · เฉลี่ย '+di.k+' เดือนท้าย เทียบ '+di.k+' เดือนแรก':'ต้องเลือกอย่างน้อย 2 เดือน')+
+    kpi('ปลายช่วงเทียบต้นช่วง','<span class="big">'+(di?deltaTag(di.d,true):'—')+'</span>',di?(!isFinite(di.d)?'เริ่มมีการใช้ในช่วงท้าย':(di.d>.03?'ปลายช่วงใช้มากกว่าต้นช่วง':di.d<-.03?'ปลายช่วงใช้น้อยกว่าต้นช่วง':'ปลายช่วงใกล้เคียงต้นช่วง'))+' · '+trendS(di):'ต้องเลือกอย่างน้อย 2 เดือน')+
     (vtot>0?kpi('ต้นทุนเทียบมูลค่า','<span class="big">'+pct(ctot/vtot,0)+'</span>','ส่วนต่าง (มูลค่า − ต้นทุน) '+baht(vtot-ctot)+' บาท',ring(Math.min(1,ctot/vtot))):'');
   rev_ring();
   $('#ov-kpis2').innerHTML=
@@ -1250,17 +1255,20 @@ function renderDetail(){
   const inCmp=S.cmp.indexOf(x.id)>=0;
   host.className='hp-detail';
   host.innerHTML='<div class="hp-dh"><div><div class="hp-lab">กลุ่มโรค: '+esc(c?c.name:x.cat)+' · อาการ: '+esc(symBy[x.sym]?symBy[x.sym].name:'')+(x.off?' · <span class="b-warn">ชื่อรายการระบุว่าไม่มีในบัญชียา/รพ.</span>':'')+'</div><h2>'+esc(x.label)+'</h2><div class="hp-note">หน่วยนับ: '+esc(x.unit||'—')+' · ชื่อในรายงาน: '+esc(x.raw)+'</div>'+(x.mergeNote?'<div class="hp-note"><b>หมายเหตุ:</b> '+esc(x.mergeNote)+'</div>':'')+'</div><div class="hp-inl"><button class="hp-btn pri" data-act="cmpadd" data-id="'+x.id+'" '+(inCmp?'disabled':'')+'>'+(inCmp?'อยู่ในการเปรียบเทียบแล้ว':'เพิ่มเข้าเปรียบเทียบ')+'</button><button class="hp-btn" data-act="close">ปิด</button></div></div>'+
-   '<div class="hp-kpis">'+kpi('รวม'+MN[dm]+' ('+esc(rangeLabel())+')',unitFmt(tot,dm)+(dm==='q'?' <small>'+esc(x.unit)+'</small>':dm==='n'?'':' <small>บาท</small>'),dm==='v'||dm==='c'?'ต้นทุน '+baht(sum(rg(x.c)))+' · ปริมาณ '+nf(sum(rg(x.q)))+' '+esc(x.unit):'')+kpi('เฉลี่ยต่อเดือน',unitFmt(avg,dm),'จาก '+r.length+' เดือน')+kpi('เดือนสูงสุด',esc(mlab(S.from-1+pk)),unitFmt(r[pk],dm))+kpi('แนวโน้ม',di?deltaTag(di.d,true):'—',di?di.k+' เดือนท้าย เทียบ '+di.k+' เดือนแรก':'')+
-   (HASP?(()=>{const py=sum(rgp(x['p'+dm]));return kpi('เทียบปีงบ '+(S.fy-1),py>0?deltaTag(tot/py-1,true):(tot>0?deltaTag(Infinity,true):'—'),'ช่วงเดียวกัน '+unitFmt(py,dm));})():'')+
+   '<div class="hp-kpis">'+kpi('รวม'+MN[dm]+' ('+esc(rangeLabel())+')',unitFmt(tot,dm)+(dm==='q'?' <small>'+esc(x.unit)+'</small>':dm==='n'?'':' <small>บาท</small>'),dm==='v'||dm==='c'?'ต้นทุน '+baht(sum(rg(x.c)))+' · ปริมาณ '+nf(sum(rg(x.q)))+' '+esc(x.unit):'')+kpi('เฉลี่ยต่อเดือน',unitFmt(avg,dm),'จาก '+r.length+' เดือน')+kpi('เดือนสูงสุด',esc(mlab(S.from-1+pk)),unitFmt(r[pk],dm))+kpi('ท้ายช่วง เทียบ ต้นช่วง',di?deltaTag(di.d,true):'—',di?trendS(di):'')+
+   (HASP?(()=>{const py=sum(rgp(x['p'+dm]));return kpi('เทียบปีงบ '+(S.fy-1)+' ('+pR()+')',py>0?deltaTag(tot/py-1,true):(tot>0?deltaTag(Infinity,true):'—'),'ปีก่อนช่วงเดียวกัน '+unitFmt(py,dm));})():'')+
    (dm==='v'||dm==='c'?kpi('ราคาเฉลี่ยต่อหน่วย',sum(rg(x.q))>0?nf1(sum(rg(x[dm]))/sum(rg(x.q)))+' <small>บาท</small>':'—',dm==='v'?'มูลค่า ÷ ปริมาณ':'ต้นทุน ÷ ปริมาณ'):'')+
    (sum(rg(x.n))>0?kpi('ปริมาณต่อการจ่าย 1 ครั้ง',nf1(sum(rg(x.q))/sum(rg(x.n)))+' <small>'+esc(x.unit)+'</small>',(()=>{const pn=HASP?sum(rgp(x.pn)):0,pq=HASP?sum(rgp(x.pq)):0;if(pn<=0||pq<=0)return 'จำนวนครั้งที่จ่ายในช่วงนี้ '+nf(sum(rg(x.n)))+' ครั้ง';const d=(sum(rg(x.q))/sum(rg(x.n)))/(pq/pn)-1;return 'ปีงบก่อน '+nf1(pq/pn)+' ('+(d>=0?'+':'−')+pct(Math.abs(d),0)+')';})()):'')+
    (sum(rg(x.v))>0?kpi('ส่วนต่าง (มูลค่า − ต้นทุน)',baht(sum(rg(x.v))-sum(rg(x.c)))+' <small>บาท</small>',pct((sum(rg(x.v))-sum(rg(x.c)))/sum(rg(x.v)),0)+' ของมูลค่า'):'')+'</div>'+
-   '<div class="hp-seg" id="dt-m">'+['v','c','q','n'].map(k=>'<button data-act="dmetric" data-m="'+k+'" aria-pressed="'+(k===dm)+'">'+MN[k]+'</button>').join('')+'</div><div class="hp-svg" id="dt-chart" style="min-height:240px"></div><div class="hp-tw" style="max-height:none"><table><thead><tr><th>เดือน</th>'+MON.map(o=>'<th>'+esc(o.short)+'</th>').join('')+'</tr></thead><tbody>'+['v','c','q','n'].map(k=>'<tr><td>'+MN[k]+'</td><td class="hp-mut"></td>'+'</tr>').join('')+'</tbody></table></div>';
+   '<p class="hp-plain" id="dt-pl"></p><div class="hp-seg" id="dt-m">'+['v','c','q','n'].map(k=>'<button data-act="dmetric" data-m="'+k+'" aria-pressed="'+(k===dm)+'">'+MN[k]+'</button>').join('')+'</div><div class="hp-inl"><div class="hp-lg" id="dt-lg"></div><button class="hp-btn" data-act="dx">'+(S.dx?'ซ่อนเส้นเฉลี่ย/ส่วนต่าง':'แสดงเส้นเฉลี่ย/ส่วนต่างจากปีก่อน')+'</button></div><div class="hp-svg" id="dt-chart" style="min-height:240px"></div><div class="hp-tw" style="max-height:none"><table><thead><tr><th>เดือน</th>'+MON.map(o=>'<th>'+esc(o.short)+'</th>').join('')+'</tr></thead><tbody>'+['v','c','q','n'].map(k=>'<tr><td>'+MN[k]+'</td><td class="hp-mut"></td>'+'</tr>').join('')+'</tbody></table></div>';
   // monthly table: build properly (months across columns)
   const tb=['v','c','q','n'].map(k=>'<tr><td style="text-align:left">'+(k==='q'?'ปริมาณ ('+esc(x.unit)+')':MN[k])+'</td>'+x[k].map((v,i)=>'<td'+(i+1>=S.from&&i+1<=S.to?'':' class="hp-mut"')+'>'+nf(v)+'</td>').join('')+'</tr>').join('');
   const tw=$('.hp-tw',host);tw.innerHTML='<table><thead><tr><th style="text-align:left">รายการ</th>'+MON.map(o=>'<th>'+esc(o.short)+'</th>').join('')+'</tr></thead><tbody>'+tb+'</tbody></table>';
   $$('#dt-m button',host).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===dm)));
-  barChart($('#dt-chart'),arr,{h:240,ma:true,notes:priceNotes(x),prev:HASP?x['p'+dm]:null,flags:flagsOf(arr),aria:'แนวโน้มรายเดือนของ '+x.label,tip:i=>MON[i].full+' '+MON[i].year+'\n'+MN[dm]+': '+nf(arr[i])+(dm==='q'?' '+x.unit:dm==='n'?' ครั้ง':' บาท')});
+  const uw=dm==='q'?x.unit:dm==='n'?'ครั้ง':'บาท',pyv=HASP?sum(rgp(x['p'+dm])):0;
+  plain('#dt-pl',esc(x.name)+' '+MN[dm]+' ปีงบ '+S.fy+' ('+esc(rangeLabel())+') รวม <b>'+unitFmt(tot,dm)+' '+esc(uw)+'</b>'+(pyv>0?' · เทียบปีงบ '+(S.fy-1)+' เดือนเดียวกัน ('+pR()+': '+unitFmt(pyv,dm)+' '+esc(uw)+') <b>'+chgW(tot/pyv-1)+'</b>':'')+(di&&isFinite(di.d)?' · ท้ายช่วง ('+trendR(di)+') <b>'+chgW(di.d)+'</b>':''));
+  $('#dt-lg').innerHTML='<span style="--c:'+C0()+'">แท่ง = ปีงบ '+S.fy+'</span>'+(HASP?'<span class="ln dash" style="--c:var(--cds-chart-reference)">เส้นประ = ปีงบ '+(S.fy-1)+' เดือนเดียวกัน</span>':'')+(S.dx?'<span class="ln" style="--c:'+(colors()[2]||'var(--color-fg)')+'">เฉลี่ย 3 เดือน</span><span class="ln" style="--c:var(--cds-chart-reference)">ค่าเฉลี่ยช่วง</span>'+(HASP?'<span style="--c:var(--color-bad)">แดง = ใช้มากกว่าปีก่อน</span><span style="--c:var(--color-ok)">เขียว = น้อยกว่า</span>':''):'');
+  barChart($('#dt-chart'),arr,{h:240,simple:!S.dx,ma:S.dx,notes:S.dx?priceNotes(x):[],prev:HASP?x['p'+dm]:null,flags:flagsOf(arr),aria:'แนวโน้มรายเดือนของ '+x.label,tip:i=>MON[i].full+' '+MON[i].year+'\n'+MN[dm]+': '+nf(arr[i])+(dm==='q'?' '+x.unit:dm==='n'?' ครั้ง':' บาท')});
 }
 
 /* ---------- compare ---------- */
@@ -1271,9 +1279,11 @@ function renderCompare(){
   const host=$('#cm-chart');
   if(!list.length){host.innerHTML='<div class="hp-empty">ยังไม่ได้เลือกยา ค้นหาชื่อยาด้านบน หรือกด “เติมยา 5 อันดับแรกของกลุ่มที่เลือก”</div>';$('#cm-tbl').innerHTML='';$('#cm-note').textContent='';return;}
   const m=S.cm;
-  lineChart(host,list.map((x,i)=>({name:x.name,vals:x[m],pvals:HASP&&S.cmpm==='yoy'?x['p'+m]:null,color:pal[i%pal.length]||'var(--color-fg)'})),m);
-  $('#cm-note').textContent=m==='q'?'ปริมาณเทียบจากหน่วยนับของแต่ละรายการ หากหน่วยต่างกัน (เช่น เม็ด กับ ขวด) ให้ดูมูลค่าเป็นหลัก':'เส้นทึบ = ปีงบ '+S.fy+(HASP&&S.cmpm==='yoy'?' · เส้นประสีเดียวกัน = ปีงบ '+(S.fy-1):'')+' · เส้นแสดงค่ารายเดือนตลอดปีงบประมาณ ตารางด้านล่างคำนวณเฉพาะช่วง '+rangeLabel();
-  let h='<table><thead><tr><th>ชื่อยา</th><th>กลุ่ม</th><th>หน่วย</th><th>รวมในช่วง</th><th>เฉลี่ย/เดือน</th><th>เดือนสูงสุด</th><th>แนวโน้ม</th><th>เปลี่ยนแปลง</th>'+(HASP?'<th>เทียบปีงบ '+(S.fy-1)+'</th>':'')+'</tr></thead><tbody>';
+  lineChart(host,list.map((x,i)=>({name:x.name,vals:x[m],pvals:HASP&&S.cpy?x['p'+m]:null,color:pal[i%pal.length]||'var(--color-fg)'})),m);
+  $('#cm-lg').innerHTML='<span class="ln" style="--c:var(--color-fg)">เส้นทึบ = ปีงบ '+S.fy+' (กราฟแสดงทั้งปีงบ)</span>'+(HASP&&S.cpy?'<span class="ln dash" style="--c:var(--color-fg)">เส้นประสีเดียวกัน = ปีงบ '+(S.fy-1)+' เดือนเดียวกัน</span>':'');
+  $$('#cm-py button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')===S.cpy)));$('#cm-py').parentNode.hidden=!HASP;
+  $('#cm-note').textContent=(m==='q'?'ปริมาณนับตามหน่วยของแต่ละรายการ ถ้าหน่วยต่างกัน (เช่น เม็ด กับ ขวด) ให้ดูมูลค่าเป็นหลัก · ':'')+'ตารางด้านล่างคำนวณเฉพาะช่วง '+rangeLabel();
+  const dv0=deltaInfo(list[0][m]);let h='<table><thead><tr><th>ชื่อยา</th><th>กลุ่ม</th><th>หน่วย</th><th>รวมในช่วง</th><th>เฉลี่ย/เดือน</th><th>เดือนสูงสุด</th><th>กราฟรายเดือน</th><th>ท้ายช่วงเทียบต้นช่วง'+(dv0?'<br><small>'+trendS(dv0)+'</small>':'')+'</th>'+(HASP?'<th>เทียบปีงบ '+(S.fy-1)+'<br><small>ช่วงเดียวกัน '+pR()+'</small></th>':'')+'</tr></thead><tbody>';
   list.forEach((x,i)=>{const r=rg(x[m]);const t=sum(r);let pk=0;r.forEach((v,j)=>{if(v>r[pk])pk=j;});const di=deltaInfo(x[m]);
     h+='<tr data-act="detail" data-id="'+x.id+'"><td class="nm"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+(pal[i%pal.length]||'var(--color-fg)')+'"></i>'+esc(x.label)+'</td><td>'+esc(gshort(x))+'</td><td class="hp-mut">'+esc(x.unit)+'</td><td>'+nf(t)+'</td><td>'+nf(r.length?t/r.length:0)+'</td><td>'+esc(mlab(S.from-1+pk))+' ('+nf(r[pk])+')</td><td>'+spark(x[m].slice(0,AV),84,22,pal[i%pal.length])+'</td><td>'+(di?deltaTag(di.d,true):'—')+'</td>'+(HASP?'<td>'+(()=>{const p=sum(rgp(x['p'+m]));return p>0?deltaTag(t/p-1,true):(t>0?deltaTag(Infinity,true):'—');})()+'</td>':'')+'</tr>';});
   $('#cm-tbl').innerHTML=h+'</tbody></table>';
@@ -1413,6 +1423,8 @@ document.addEventListener('click',e=>{
   else if(a==='cmpclear'){S.cmp=[];}
   else if(a==='cmptop'){const top=scope().slice().sort((p,q)=>sum(rg(q.v))-sum(rg(p.v))).slice(0,5).map(x=>x.id);S.cmp=top;}
   else if(a==='cmetric'){S.cm=el.dataset.m;}
+  else if(a==='cpy'){S.cpy=el.dataset.v==='1';}
+  else if(a==='dx'){S.dx=!S.dx;}
   anim=(a==='tab'||a==='pickcat'||a==='ct')?'tab':'data';go();
 });
 function scrollTop(){const r=$('#hp-filters');if(r&&r.scrollIntoView)r.scrollIntoView({block:'start'});}
